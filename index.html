@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鋼彈模型組裝・漂浮群島</title>
+<style>
+:root{--ink:#263b3a;--cream:#fffdf6;--orange:#df8050;--gold:#f3c84b}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Inter,"Noto Sans TC",Arial,sans-serif;color:var(--ink)}
+body{background:#c6ddd4}
+canvas{display:block;width:100%;height:100%}
+#ui{position:fixed;inset:0;pointer-events:none;z-index:10}
+.card{background:rgba(255,253,246,.94);border:1px solid rgba(92,115,100,.15);border-radius:20px;box-shadow:0 10px 30px rgba(53,77,67,.12);backdrop-filter:blur(12px)}
+#brand{position:absolute;left:20px;top:20px;padding:16px 20px;min-width:210px}
+.kicker{font-size:10px;letter-spacing:.2em;color:#bd7955;font-weight:800}
+#brand h1{font-size:24px;letter-spacing:.06em;margin:5px 0 4px;font-weight:900}
+#brand p{font-size:11px;color:#77857d;margin:0 0 12px}
+#progress{font-size:11px;color:#a66c4d;background:#fff4dc;border-radius:20px;padding:6px 10px;display:inline-block;font-weight:800}
+#tools{position:absolute;right:20px;top:20px;padding:8px 10px;border-radius:30px;display:flex;gap:6px;align-items:center;pointer-events:auto}
+button{border:0;border-radius:22px;background:var(--gold);color:#55452b;padding:10px 14px;font-weight:800;font-size:11px;cursor:pointer;transition:.18s}
+button:hover{transform:translateY(-1px);filter:brightness(1.04)}
+button.secondary{background:#edf1e8;color:#56665b}
+#chat{position:absolute;left:20px;bottom:20px;width:280px;height:185px;padding:13px;display:flex;flex-direction:column;pointer-events:auto}
+.panel-title{font-size:12px;font-weight:900;display:flex;justify-content:space-between;align-items:center}
+#chatLog{flex:1;overflow:auto;margin:8px 0;font-size:11px;line-height:1.65;color:#65756d}
+#chatLog .sys{color:#c47b4f;font-weight:800}
+#chatForm{display:flex;gap:6px}
+input{min-width:0;border:1px solid #e2e7dc;background:#fff;border-radius:18px;padding:8px 11px;font:inherit;font-size:11px;outline:none}
+input:focus{border-color:#df8050}
+#chatInput{flex:1}
+#chatForm button{padding:8px 12px}
+#guide{position:absolute;right:20px;bottom:20px;padding:13px 16px;font-size:10px;color:#68796f;line-height:1.7}
+#guide b{color:#40574c}
+#join{position:fixed;inset:0;display:grid;place-items:center;background:rgba(48,76,68,.24);pointer-events:auto;z-index:30}
+#join.hidden,#quest.hidden{display:none}
+#joinBox{width:min(420px,calc(100vw - 32px));padding:25px;text-align:center}
+#joinBox h2{font-size:21px;margin:7px 0}
+#joinBox p{font-size:12px;line-height:1.7;color:#718078;margin:0}
+.outfit-label{margin-top:14px;font-size:11px;font-weight:800;color:#4a5e54;text-align:left}
+#outfitGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.outfit-btn{display:flex;align-items:center;gap:8px;background:#eef2e9;color:#41564b;border-radius:14px;padding:9px 11px;text-align:left;border:2px solid transparent}
+.outfit-btn.active{background:#fff4dc;border-color:#df8050;color:#4a3723}
+.swatch{width:14px;height:14px;border-radius:50%;flex:0 0 auto;border:1px solid rgba(0,0,0,.15)}
+#joinForm{display:flex;gap:8px;margin-top:16px}
+#joinForm input{flex:1}
+#interactHint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);padding:8px 16px;border-radius:999px;background:rgba(38,59,58,.88);color:#fffdf6;font-size:12px;font-weight:700;pointer-events:none;z-index:20;white-space:nowrap}
+#interactHint.hidden{display:none}
+#quest{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(410px,calc(100vw - 30px));padding:23px;pointer-events:auto;z-index:35}
+#quest .tag{font-size:10px;color:#c17b53;font-weight:900;letter-spacing:.14em}
+#quest h2{font-size:19px;margin:7px 0}
+#questText{font-size:13px;line-height:1.7;color:#63746b}
+#answers{display:grid;gap:8px;margin-top:13px}
+#answers button{border-radius:12px;text-align:left;background:#eef2e9;color:#43584d;padding:12px}
+#answers button:hover{background:#f9e9c7}
+#feedback{font-size:12px;font-weight:800;min-height:18px;margin-top:10px;color:#b66d47}
+#closeQuest{position:absolute;right:13px;top:12px;background:transparent;color:#6b7b70;font-size:18px;padding:4px 8px}
+#online{font-size:10px;color:#829087;padding:0 6px}
+@media(max-width:650px){
+  #brand{left:10px;top:10px;padding:11px 13px;min-width:160px}
+  #brand h1{font-size:18px}
+  #tools{right:8px;top:10px;flex-wrap:wrap;max-width:56%;justify-content:flex-end}
+  #tools button{font-size:9px;padding:8px 10px}
+  #chat{left:10px;bottom:10px;width:235px;height:155px}
+  #guide{right:10px;bottom:10px;font-size:9px}
+}
+</style>
+</head>
+<body>
+<div id="ui">
+  <header id="brand" class="card">
+    <div class="kicker">GUNDAM · ISLAND EXPLORER</div>
+    <h1>鋼彈組裝群島</h1>
+    <p>探索五座漂浮基地，完成模型組裝挑戰</p>
+    <span id="progress">集章進度 0 / 8</span>
+  </header>
+
+  <nav id="tools" class="card">
+    <span id="online">單人探索模式</span>
+    <button id="trainBtn" type="button" class="secondary">搭環島火車</button>
+    <button id="dayNight" type="button" class="secondary">切換夜景</button>
+    <button id="sound" type="button" class="secondary">音效：關</button>
+  </nav>
+
+  <section id="chat" class="card">
+    <div class="panel-title">群島聊天室 <span style="color:#a5b0a8;font-weight:500">LOCAL</span></div>
+    <div id="chatLog"><div class="sys">系統：歡迎來到鋼彈組裝群島！</div></div>
+    <form id="chatForm">
+      <input id="chatInput" maxlength="100" placeholder="和島上的夥伴說點什麼…" autocomplete="off">
+      <button type="submit">送出</button>
+    </form>
+  </section>
+
+  <aside id="guide" class="card">
+    <b>操作方式</b><br>WASD / 方向鍵 移動<br>E 與 NPC 互動<br>T 或按鈕 搭乘／下車火車<br>滑鼠拖曳 旋轉視角<br>滾輪 縮放畫面
+  </aside>
+
+  <div id="interactHint" class="hidden">按 E 與附近的 NPC 對話</div>
+
+  <section id="join">
+    <div id="joinBox" class="card">
+      <div class="kicker">WELCOME ABOARD</div>
+      <h2>歡迎來到鋼彈組裝群島</h2>
+      <p>輸入你的暱稱並選擇穿搭，踏上五座漂浮基地。完成八道組裝挑戰，喚醒中央島前方的鋼彈！</p>
+
+      <div class="outfit-label">選擇角色穿搭</div>
+      <div id="outfitGrid">
+        <button type="button" class="outfit-btn active" data-outfit="0">
+          <span class="swatch" style="background:#e2a45e"></span>暖陽探險裝
+        </button>
+        <button type="button" class="outfit-btn" data-outfit="1">
+          <span class="swatch" style="background:#467fa6"></span>鋼彈學院藍
+        </button>
+        <button type="button" class="outfit-btn" data-outfit="2">
+          <span class="swatch" style="background:#c95848"></span>赤紅組裝師
+        </button>
+        <button type="button" class="outfit-btn" data-outfit="3">
+          <span class="swatch" style="background:#6c9a6e"></span>森林工坊綠
+        </button>
+      </div>
+
+      <form id="joinForm">
+        <input id="playerName" maxlength="12" placeholder="輸入你的暱稱（可留白）" autocomplete="off">
+        <button id="joinBtn" type="submit">進入群島</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="quest" class="card hidden">
+    <button id="closeQuest" type="button">×</button>
+    <div class="tag" id="questTag">MODEL CHALLENGE</div>
+    <h2 id="questTitle">組裝任務</h2>
+    <div id="questText"></div>
+    <div id="answers"></div>
+    <div id="feedback"></div>
+  </section>
+</div>
+<script type="module" src="./scene.js"></script>
+</body>
+</html>
